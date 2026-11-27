@@ -28,7 +28,7 @@ on:
         required: false
         default: ''
       details:
-        description: 'Expose error event details in the public log (red-run diagnosis; ops#348)'
+        description: 'Expose failing test names and error event details in the public log (red-run diagnosis; default off = counts only)'
         required: false
         default: false
         type: boolean
@@ -100,6 +100,8 @@ jobs:
           flutter test --coverage --reporter=json > test-results.json || status=$?
           python3 - <<'PYEOF'
           # KEEP IN SYNC with the twin summarizer block (ops#348: main-test.yml / app-gates.yml gate pr-test)
+          # One intentional divergence: FAIL names sit behind the details opt-in
+          # here (public log); the pr-test twin always prints them (private summary).
           import json, os
           names, failed, done, errors = {}, [], 0, []
           done_ok, truncated = None, 0
@@ -124,9 +126,9 @@ jobs:
               elif t == 'done':
                   done_ok = e.get('success')
           print(f"{done} tests, {len(failed)} failed, {len(errors)} error events, done.success={done_ok}, truncated={truncated}")
-          for n in failed:
-              print(f"  FAIL {n}")
           if os.environ.get('ERROR_DETAIL', 'count') == 'full':
+              for n in failed:
+                  print(f"  FAIL {n}")
               for m in errors[:10]:
                   print(f"  ERROR {m}")
               if len(errors) > 10:
