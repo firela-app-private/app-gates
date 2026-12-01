@@ -1,14 +1,14 @@
 name: main-test
 
-# Post-merge born-red leg (ops#344, adjudicated from app-private#812): run the
+# Post-merge born-red leg: run the
 # full flutter test suite on the app repo's main HEAD. The squashed main tree
 # is otherwise never run by any gate — PR gates only see PR trees, so two
 # individually-green PRs landing apart can produce a contradictory (born-red)
 # main tree that surfaces only via a manual local run (observed 2026-10-18:
-# ~2h09m silent red window after #808/#784).
+# ~2h09m silent red window).
 #
 # Trigger topology — a workflow only hears its OWN repo's events, and fire-la
-# org Actions are disabled (ops#328), so the app repo's main pushes cannot
+# org Actions are disabled, so the app repo's main pushes cannot
 # reach this repo in any form. App-main movement is detected by the agent-ops
 # Mac kicker (relay-gates-kick.sh main-HEAD probe, 15-min cadence →
 # workflow_dispatch with the pinned sha). The push trigger below fires on THIS
@@ -18,7 +18,7 @@ name: main-test
 # Visibility: step failure fails the job — red shows in
 # `gh run list -R firela-app-private/app-gates`. No check runs are posted and
 # nothing in the PR gate path (app-gates.yml) or mergegate changes.
-# Quota: public repo → standard runner minutes free (ops#328).
+# Quota: public repo → standard runner minutes free.
 
 on:
   workflow_dispatch:
@@ -71,8 +71,8 @@ jobs:
           # env indirection, not direct interpolation (dispatch inputs never
           # belong inlined in action params; same pattern as app-gates.yml's
           # PR_IN). Blank (push/schedule events, blank dispatch) = current
-          # main HEAD at run time; pinned sha = red-tree replay (ops#344
-          # acceptance 5) without touching main.
+          # main HEAD at run time; pinned sha = red-tree replay
+          # without touching main.
           PINNED_SHA: ${{ inputs.sha }}
         with:
           repository: ${{ env.APP_REPO }}
@@ -90,7 +90,7 @@ jobs:
       # main tree red, visible via gh run list.
       - name: Full flutter test
         env:
-          # env indirection like PINNED_SHA above (ops#348): the public log
+          # env indirection like PINNED_SHA above: the public log
           # stays count-only unless a dispatch explicitly opts into details.
           ERROR_DETAIL: ${{ inputs.details && 'full' || 'count' }}
         run: |
@@ -99,7 +99,7 @@ jobs:
           status=0
           flutter test --coverage --reporter=json > test-results.json || status=$?
           python3 - <<'PYEOF'
-          # KEEP IN SYNC with the twin summarizer block (ops#348: main-test.yml / app-gates.yml gate pr-test)
+          # KEEP IN SYNC with the twin summarizer block (main-test.yml / app-gates.yml gate pr-test)
           # One intentional divergence: FAIL names sit behind the details opt-in
           # here (public log); the pr-test twin always prints them (private summary).
           import json, os

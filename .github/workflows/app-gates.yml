@@ -98,7 +98,7 @@ jobs:
           }
           finish_check() { # <gate> <conclusion> <summary-text>
             local id; id="$(id_of "$1")"
-            # ops#444: keep the END of the log — leg sentinels ("Formatted N
+            # Keep the END of the log — leg sentinels ("Formatted N
             # files", analyzer verdict, FAIL lines) live at the tail; the old
             # head -40 showed only pub-get noise and made pass/fail summaries
             # indistinguishable.
@@ -280,7 +280,7 @@ jobs:
             # base would leave the phantom-red condition silently in place).
             git checkout "origin/$BASE_REF" -- .github/a11y-gesture-detector-baseline.txt
           fi
-          # ops#444 acceptance 1: head-side freshness — the gated tree must
+          # Head-side freshness — the gated tree must
           # contain the selected head SHA. A stale refs/pull/N/merge checkout
           # would gate old bytes and post verdicts for commits it never saw;
           # the base-side ff above fixes a stale BASE, this guards the head
@@ -300,10 +300,9 @@ jobs:
 
       # Second sub-check: incremental icon-only IconButton rule. New
       # IconButtons must carry tooltip:/semanticsLabel: so screen readers
-      # announce them (rulings firela-app-private#856 — extend this read-only
-      # gate, not custom_lint; #863 — gate route; carrier
-      # toykit-ai/agent-ops#367). Incremental only: pre-existing call sites
-      # are exempt (PR #864 cleaned the legacy debt — no cleanup obligation).
+      # announce them (extend this read-only gate, not custom_lint).
+      # Incremental only: pre-existing call sites are exempt (no cleanup
+      # obligation).
       - name: gate a11y-gate
         if: steps.select.outputs.skip != '1'
         env:
@@ -329,7 +328,7 @@ jobs:
             echo "Renamed/moved a baselined file? Update $baseline_file (drop old path, add new). Genuinely new? Business/pages: use Tappable (IGN-294); lib/core/components/: wrap in Semantics (Refs #65)."
             exit 1
           fi
-          # Incremental icon-only IconButton rule (ops#367): flag IconButton
+          # Incremental icon-only IconButton rule: flag IconButton
           # constructor spans that intersect ADDED lines and carry neither
           # tooltip:/semanticsLabel: nor a visible Text( label. Comments and
           # string bodies are blanked first (offsets preserved), so matches,
@@ -431,7 +430,7 @@ jobs:
                   # (on Icon) and tooltip: are the valid label carriers. A
                   # Tooltip(message:…, child: IconButton(…)) wrapper is equally
                   # accessible but untracked (0 uses in repo) — tooltip: inside
-                  # the button is the codebase convention (PR #864) and the
+                  # the button is the codebase convention and the
                   # one-line remedy this message recommends.
                   if re.search(r"\b(tooltip|semanticsLabel|semanticLabel)\s*:", span):
                       continue  # screen-reader label present
@@ -444,9 +443,7 @@ jobs:
               print("::error::New icon-only IconButton without tooltip/semanticLabel. "
                     "Add tooltip: (or semanticLabel: on the icon) so screen readers "
                     "announce the button. "
-                    "Incremental rule — pre-existing sites exempt (legacy cleaned by PR #864). "
-                    "Rulings: firela-app-private#856 (extend this gate, not custom_lint), "
-                    "#863 (gate route); carrier toykit-ai/agent-ops#367.")
+                    "Incremental rule — pre-existing sites exempt.")
               for b in bad:
                   print(f"  {b}")
               sys.exit(1)
@@ -626,7 +623,7 @@ jobs:
           fi
           echo "firela_api pin OK: ${ref:0:12}…"
           flutter pub get
-          # ops#444: language pin + sentinel checks are an intentional divergence
+          # Language pin + sentinel checks are an intentional divergence
           # from the mirrored pr_test.yml "Check formatting" — keep the hardening
           # when re-syncing this shell from source. The formatter's verdict is
           # language-version dependent (short vs tall style); pinning the root
@@ -648,7 +645,7 @@ jobs:
             exit 1
           fi
           ) > "$RUNNER_TEMP/relay/pr-analyze.log" 2>&1 || rc=$?
-          # ops#444 acceptance 2: a green verdict is only creditable when the log
+          # A green verdict is only creditable when the log
           # carries the leg sentinels — the formatter processed exactly the
           # tracked file set with zero changes AND the analyzer produced a
           # verdict. Anything else (silent skip, dropped args, truncated
@@ -658,10 +655,10 @@ jobs:
             # hard-exit after posting: never fall through to the normal
             # finish_check below — a second PATCH on the same check id would
             # overwrite this failure with success.
-            finish_check relay-pr-analyze failure "verdict evidence missing (expected 'Formatted ${N_FILES} files (0 changed)' and analyzer verdict in log) — attempt not creditable without leg evidence (ops#444)"
+            finish_check relay-pr-analyze failure "verdict evidence missing (expected 'Formatted ${N_FILES} files (0 changed)' and analyzer verdict in log) — attempt not creditable without leg evidence"
             record_rc pr_analyze 1; exit 0
           fi
-          # ops#444: compose the summary with a sentinel header — on these
+          # Compose the summary with a sentinel header — on these
           # runners flutter analyze re-runs a full `pub get` before analyzing,
           # burying the "Formatted N files" line ~150 lines deep; the tail alone
           # would only ever show the second pub get + analyzer verdict.
@@ -687,7 +684,7 @@ jobs:
         if: steps.select.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ steps.tok.outputs.token }}
-          # full error details: this output goes to the PRIVATE check-run summary (ops#328 carve)
+          # full error details: this output goes to the PRIVATE check-run summary
           ERROR_DETAIL: 'full'
         run: |
           source "$RUNNER_TEMP/relay/relay-lib.sh"
@@ -697,7 +694,7 @@ jobs:
           status=0
           flutter test --coverage --reporter=json > test-results.json || status=$?
           python3 - <<'PYEOF'
-          # KEEP IN SYNC with the twin summarizer block (ops#348: main-test.yml / app-gates.yml gate pr-test)
+          # KEEP IN SYNC with the twin summarizer block (main-test.yml / app-gates.yml gate pr-test)
           import json, os
           names, failed, done, errors = {}, [], 0, []
           done_ok, truncated = None, 0
@@ -732,11 +729,11 @@ jobs:
           PYEOF
           exit $status
           ) > "$RUNNER_TEMP/relay/pr-test.log" 2>&1 || rc=$?
-          # ops#444: line 1 is the summarizer's machine counts (N tests, M
+          # Line 1 is the summarizer's machine counts (N tests, M
           # failed, done.success) — keep it plus the tail so big FAIL lists
           # can't push the only verdict-evidence line out of the summary.
           summary="$(head -n 1 "$RUNNER_TEMP/relay/pr-test.log"; tail -n 39 "$RUNNER_TEMP/relay/pr-test.log")"
-          [ -n "$summary" ] || summary="pr-test log empty — leg crashed before any output (ops#444)"
+          [ -n "$summary" ] || summary="pr-test log empty — leg crashed before any output"
           finish_check relay-pr-test "$( [ $rc -eq 0 ] && echo success || echo failure )" "$summary"
           record_rc pr_test "$rc"; exit 0
 
